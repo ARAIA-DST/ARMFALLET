@@ -1,910 +1,164 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pesan</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #09090a;
-      --ink: #f2f0eb;
-      --ink-dim: #b5b3ac;
-      --ink-steel: #6e6d68;
-      --rule: rgba(242, 240, 235, 0.16);
-      --accent: #e23b22;
-      --font-display: 'Barlow Condensed', 'DIN Condensed', 'Arial Narrow', sans-serif;
-      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background-color: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-display);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      user-select: none;
-      -webkit-user-select: none;
-      cursor: crosshair;
-    }
-
-    /* Full-bleed Split Architectural Grid Canvas */
-    #grid-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Subtle Matte Concrete / Film Tooth */
-    .grain {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0.044;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    }
-
-    /* Subtle Dark Edge Vignette */
-    .edge-shade {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-      background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.45) 100%);
-    }
-
-    /* Pure Zero-Chrome Full-Viewport Stage */
-    .stage {
-      position: relative;
-      z-index: 3;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: clamp(24px, 5vw, 64px) clamp(22px, 6vw, 84px);
-    }
-
-    .composition {
-      width: 100%;
-      max-width: 1280px;
-      will-change: transform, opacity;
-    }
-
-    /* Tectonic Upper & Lower Execution Blocks */
-    .plate {
-      will-change: transform;
-    }
-
-    .plate-top {
-      display: flex;
-      flex-direction: column;
-      gap: 0.08em;
-    }
-
-    .plate-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 0.06em;
-    }
-
-    .line {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: 0.24em;
-      row-gap: 0.06em;
-      font-size: clamp(29px, 4.9vw, 68px);
-      font-weight: 700;
-      line-height: 1.02;
-      letter-spacing: -0.014em;
-      color: var(--ink);
-    }
-
-    .line-dim {
-      color: var(--ink-dim);
-      font-weight: 600;
-    }
-
-    .line-rule-wrap {
-      position: relative;
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: 0.24em;
-      row-gap: 0.06em;
-      padding-bottom: 0.14em;
-    }
-
-    .code-line-rule {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0.02em;
-      height: 1.5px;
-      background: var(--rule);
-      transform-origin: left center;
-      transform: scaleX(0);
-      will-change: transform;
-    }
-
-    /* Clip Mask with Generous Vertical Room for Descenders */
-    .mask {
-      display: inline-block;
-      overflow: clip;
-      vertical-align: baseline;
-      padding: 0.08em 0.06em 0.22em;
-      margin: -0.08em -0.06em -0.22em;
-    }
-
-    .mask-unclip {
-      display: inline-block;
-      vertical-align: baseline;
-    }
-
-    .word {
-      display: inline-block;
-      position: relative;
-      white-space: nowrap;
-      will-change: transform, opacity;
-      opacity: 0;
-    }
-
-    /* Technical Mono Anchor Words — Matched Cap-Height */
-    .word.code-word {
-      font-family: var(--font-mono);
-      font-weight: 500;
-      font-size: 0.72em;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      color: var(--ink);
-      padding-right: 0.04em;
-    }
-
-    /* Surgical Vermilion Strike Through "error" */
-    .strike-bar {
-      position: absolute;
-      left: -0.08em;
-      right: -0.06em;
-      top: 52%;
-      height: 0.095em;
-      background: var(--accent);
-      transform-origin: left center;
-      transform: translateY(-50%) scaleX(0);
-      will-change: transform;
-      pointer-events: none;
-    }
-
-    /* Opposing Pair ("dua" vs "function") */
-    .pair-clash {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.22em;
-      white-space: nowrap;
-    }
-
-    .pair-gap {
-      display: inline-block;
-      width: 1px;
-      height: 0.62em;
-      background: var(--accent);
-      transform: scaleY(0);
-      transform-origin: center;
-      align-self: center;
-      margin: 0 0.02em;
-      opacity: 0.9;
-    }
-
-    /* Horizontal Fault-Line Seam Dividing the Two Valid Blocks */
-    .fracture-seam {
-      position: relative;
-      width: 100%;
-      height: 2px;
-      margin: clamp(18px, 3vh, 34px) 0;
-      overflow: visible;
-    }
-
-    .datum-left,
-    .datum-right {
-      position: absolute;
-      top: 0;
-      height: 1.5px;
-      width: calc(50% - 10px);
-      background: var(--ink);
-      will-change: transform, opacity;
-      opacity: 0.85;
-    }
-
-    .datum-left {
-      left: 0;
-      transform-origin: left center;
-      transform: scaleX(0);
-    }
-
-    .datum-right {
-      right: 0;
-      transform-origin: right center;
-      transform: scaleX(0);
-    }
-
-    .datum-fault {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: -0.25px;
-      height: 2px;
-      background: var(--accent);
-      transform-origin: center center;
-      transform: scaleX(0);
-      will-change: transform, opacity;
-      opacity: 0;
-    }
-
-    /* Ellipsis Cadence */
-    .ellipsis-word {
-      display: inline-flex;
-      align-items: baseline;
-      white-space: nowrap;
-    }
-
-    .dot {
-      display: inline-block;
-      opacity: 0;
-      will-change: transform, opacity;
-      color: var(--accent);
-    }
-
-    /* Final Impact Punchline: "bhappp." */
-    .punch-row {
-      margin-top: clamp(10px, 2.2vh, 24px);
-      display: flex;
-      align-items: baseline;
-    }
-
-    .punch-mask {
-      display: inline-block;
-      overflow: clip;
-      padding: 0.06em 0.08em 0.24em 0;
-      margin: -0.06em 0 -0.24em 0;
-    }
-
-    .punch-word {
-      display: inline-flex;
-      align-items: baseline;
-      white-space: nowrap;
-      font-family: var(--font-display);
-      font-size: clamp(62px, 13.5vw, 184px);
-      font-weight: 800;
-      line-height: 0.86;
-      letter-spacing: -0.032em;
-      color: var(--accent);
-      opacity: 0;
-      transform-origin: left bottom;
-      will-change: transform, opacity;
-    }
-
-    .punch-dot {
-      color: var(--ink);
-    }
-
-    @media (max-width: 640px) {
-      .stage {
-        padding: 24px 20px;
-      }
-
-      .line {
-        font-size: clamp(28px, 8.2vw, 44px);
-        line-height: 1.04;
-      }
-
-      .fracture-seam {
-        margin: 18px 0;
-      }
-
-      .punch-word {
-        font-size: clamp(62px, 19vw, 96px);
-      }
-
-      .pair-clash {
-        flex-wrap: nowrap;
-      }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="description" content="Family Wallet — kelola keuangan keluarga dalam satu tempat.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Family Wallet">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Family Wallet</title>
 </head>
 <body>
-  <canvas id="grid-canvas" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="edge-shade" aria-hidden="true"></div>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h2"/><path d="M6 5V4a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 3l4 4-4 4M20 7H4m4 14-4-4 4-4m-4 4h16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M8 15l4-4 3 2 5-7"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3 8 5l4-2 4 2 2-2v18l-2-2-4 2-4-2-2 2zM9 9h6M9 13h6M9 17h3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10H2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0m-11 4a5 5 0 0 1 8 0M12 20h.01"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8Z"/><path d="M12 12v7m-3-3 3 3 3-3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
+  </svg>
 
-  <main class="stage">
-    <h1 class="composition" id="composition" aria-label="Masalah besar nya bukan error di satu baris kode, tapi saat dua function yang sama-sama benar menolak untuk bekerja sama... bhappp.">
-      <!-- Upper Tectonic Block -->
-      <div class="plate plate-top" id="plateTop">
-        <div class="line line-dim">
-          <span class="mask"><span class="word" id="wMasalah">Masalah</span></span>
-          <span class="mask"><span class="word" id="wBesar">besar</span></span>
-          <span class="mask"><span class="word" id="wNya">nya</span></span>
-          <span class="mask"><span class="word" id="wBukan">bukan</span></span>
-          <span class="mask">
-            <span class="word code-word" id="wError">error<span class="strike-bar" id="strikeBar" aria-hidden="true"></span></span>
-          </span>
-        </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="offline-banner" class="offline-banner hidden"><span class="pulse-dot"></span><span id="offline-label">Offline · transaksi tersimpan di perangkat</span></div>
 
-        <div class="line line-dim">
-          <span class="line-rule-wrap">
-            <span class="mask"><span class="word" id="wDi">di</span></span>
-            <span class="mask"><span class="word" id="wSatu">satu</span></span>
-            <span class="mask"><span class="word" id="wBaris">baris</span></span>
-            <span class="mask"><span class="word" id="wKode">kode,</span></span>
-            <span class="code-line-rule" id="codeLineRule" aria-hidden="true"></span>
-          </span>
-        </div>
-
-        <div class="line">
-          <span class="mask"><span class="word" id="wTapi">tapi</span></span>
-          <span class="mask"><span class="word" id="wSaat">saat</span></span>
-          <span class="pair-clash">
-            <span class="mask-unclip"><span class="word" id="wDua">dua</span></span>
-            <span class="pair-gap" id="pairGap" aria-hidden="true"></span>
-            <span class="mask-unclip"><span class="word code-word" id="wFunction">function</span></span>
-          </span>
-          <span class="mask"><span class="word" id="wYang">yang</span></span>
-          <span class="mask"><span class="word" id="wSamaSama">sama-sama</span></span>
-          <span class="mask"><span class="word" id="wBenar">benar</span></span>
-        </div>
+  <main id="login-screen" class="login-screen">
+    <div class="login-glow glow-one"></div><div class="login-glow glow-two"></div>
+    <div class="login-content">
+      <div class="brand-lockup">
+        <div class="brand-mark"><span></span><span></span></div>
+        <div><div class="brand-name">family<span>wallet</span></div><div class="brand-subtitle">YOUR HOME. YOUR MONEY.</div></div>
       </div>
-
-      <!-- Tectonic Fault-Line Seam -->
-      <div class="fracture-seam" id="fractureSeam" aria-hidden="true">
-        <div class="datum-left" id="datumLeft"></div>
-        <div class="datum-right" id="datumRight"></div>
-        <div class="datum-fault" id="datumFault"></div>
-      </div>
-
-      <!-- Lower Tectonic Block -->
-      <div class="plate plate-bottom" id="plateBottom">
-        <div class="line">
-          <span class="mask"><span class="word" id="wMenolak">menolak</span></span>
-          <span class="mask"><span class="word" id="wUntuk">untuk</span></span>
-          <span class="mask"><span class="word" id="wBekerja">bekerja</span></span>
-          <span class="mask">
-            <span class="word ellipsis-word" id="wSama">sama<span class="dot" id="dot1">.</span><span class="dot" id="dot2">.</span><span class="dot" id="dot3">.</span></span>
-          </span>
+      <section class="login-card">
+        <div class="eyebrow">WELCOME BACK</div>
+        <h1>Keuangan lebih<br><span>terarah bersama.</span></h1>
+        <p class="muted">Masukkan PIN pribadi untuk membuka dashboard keluarga.</p>
+        <div class="pin-display" id="pin-display" aria-label="PIN enam digit">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
-
-        <div class="punch-row">
-          <span class="punch-mask">
-            <span class="punch-word" id="wPunch">bhappp<span class="punch-dot">.</span></span>
-          </span>
-        </div>
-      </div>
-    </h1>
+        <input id="pin-input" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Masukkan PIN 6 digit">
+        <div id="login-message" class="login-message" aria-live="polite">PIN terdiri dari 6 angka.</div>
+        <button id="login-button" class="primary-button login-button" type="button">Buka Family Wallet <span>↗</span></button>
+      </section>
+      <div class="login-foot"><span class="secure-dot"></span> PRIVATE FAMILY SPACE <span class="foot-divider">·</span> IDR</div>
+    </div>
   </main>
 
-  <script>
-    (() => {
-      "use strict";
-
-      // Pengaturan jeda & siklus pengulangan otomatis (dalam detik)
-      const SLAM_END = 5.42;
-      const HOLD_SECONDS = 3.2;   // Lama kalimat diam sebelum mengulang
-      const EXIT_SECONDS = 0.52;  // Durasi memudar & menyatukan grid kembali
-      const GAP_SECONDS = 0.28;   // Jeda gelap singkat sebelum mulai ulang
-
-      const EXIT_START = SLAM_END + HOLD_SECONDS;
-      const EXIT_END = EXIT_START + EXIT_SECONDS;
-      const LOOP_TOTAL = EXIT_END + GAP_SECONDS;
-
-      const canvas = document.getElementById("grid-canvas");
-      const ctx = canvas.getContext("2d");
-
-      const composition = document.getElementById("composition");
-      const plateTop = document.getElementById("plateTop");
-      const plateBottom = document.getElementById("plateBottom");
-      const fractureSeam = document.getElementById("fractureSeam");
-
-      const datumLeft = document.getElementById("datumLeft");
-      const datumRight = document.getElementById("datumRight");
-      const datumFault = document.getElementById("datumFault");
-      const strikeBar = document.getElementById("strikeBar");
-      const codeLineRule = document.getElementById("codeLineRule");
-      const pairGap = document.getElementById("pairGap");
-
-      const el = {
-        masalah: document.getElementById("wMasalah"),
-        besar: document.getElementById("wBesar"),
-        nya: document.getElementById("wNya"),
-        bukan: document.getElementById("wBukan"),
-        error: document.getElementById("wError"),
-        di: document.getElementById("wDi"),
-        satu: document.getElementById("wSatu"),
-        baris: document.getElementById("wBaris"),
-        kode: document.getElementById("wKode"),
-        tapi: document.getElementById("wTapi"),
-        saat: document.getElementById("wSaat"),
-        dua: document.getElementById("wDua"),
-        func: document.getElementById("wFunction"),
-        yang: document.getElementById("wYang"),
-        samaSama: document.getElementById("wSamaSama"),
-        benar: document.getElementById("wBenar"),
-        menolak: document.getElementById("wMenolak"),
-        untuk: document.getElementById("wUntuk"),
-        bekerja: document.getElementById("wBekerja"),
-        sama: document.getElementById("wSama"),
-        dot1: document.getElementById("dot1"),
-        dot2: document.getElementById("dot2"),
-        dot3: document.getElementById("dot3"),
-        punch: document.getElementById("wPunch")
-      };
-
-      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      // Timeline math helpers
-      const clamp01 = (v) => v < 0 ? 0 : (v > 1 ? 1 : v);
-      const seg = (t, a, b) => clamp01((t - a) / Math.max(0.0001, b - a));
-      const easeOutExpo = (x) => x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
-      const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
-      const easeInOutCubic = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-
-      // Global animation & physics state
-      const state = {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        dpr: Math.min(window.devicePixelRatio || 1, 2),
-        seamY: window.innerHeight * 0.5,
-        startTime: performance.now(),
-        lastTime: performance.now(),
-        elapsed: reducedMotion ? 6.0 : 0,
-        // One-shot mechanical impact flags
-        shearFired: false,
-        slamFired: false,
-        // Tectonic horizontal shear spring (plate offsets)
-        shearOffset: 0,
-        shearVel: 0,
-        targetShear: 0,
-        // Pointer parallax
-        px: window.innerWidth * 0.5,
-        py: window.innerHeight * 0.5,
-        prevPx: window.innerWidth * 0.5,
-        prevPy: window.innerHeight * 0.5,
-        pvx: 0,
-        pvy: 0,
-        pointerSeen: false,
-        pointerActive: false,
-        parallaxX: 0,
-        // Hydraulic impact screen recoil
-        shakeX: 0,
-        shakeY: 0,
-        shakeAmp: 0,
-        // Grid geometry
-        cols: 0,
-        rows: 0,
-        pts: [],
-        waves: []
-      };
-
-      function measureSeam() {
-        const r = fractureSeam.getBoundingClientRect();
-        state.seamY = r.top + r.height * 0.5;
-      }
-
-      // -------------------------
-      // Split Architectural CAD Grid
-      // -------------------------
-      function buildGrid() {
-        state.width = window.innerWidth;
-        state.height = window.innerHeight;
-        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        canvas.width = Math.floor(state.width * state.dpr);
-        canvas.height = Math.floor(state.height * state.dpr);
-        canvas.style.width = `${state.width}px`;
-        canvas.style.height = `${state.height}px`;
-        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-
-        const step = state.width < 640 ? 48 : 64;
-        state.cols = Math.ceil(state.width / step) + 4;
-        state.rows = Math.ceil(state.height / step) + 2;
-
-        const ox = (state.width - (state.cols - 1) * step) * 0.5;
-        const oy = (state.height - (state.rows - 1) * step) * 0.5;
-
-        state.pts = [];
-        for (let r = 0; r < state.rows; r++) {
-          for (let c = 0; c < state.cols; c++) {
-            const x = ox + c * step;
-            const y = oy + r * step;
-            state.pts.push({ bx: x, by: y, x, y, vx: 0, vy: 0, disp: 0 });
-          }
-        }
-
-        measureSeam();
-      }
-
-      function addShockwave(x, y, maxR, strength) {
-        if (reducedMotion) return;
-        state.waves.push({ x, y, r: 10, maxR, strength });
-      }
-
-      function updateAndDrawGrid(dt, totalShear) {
-        const dtScale = Math.min(2, dt * 60);
-        const radius = state.width < 640 ? 120 : 175;
-        const stiffness = 0.085;
-        const damping = 0.83;
-
-        for (let i = state.waves.length - 1; i >= 0; i--) {
-          const w = state.waves[i];
-          w.r += dt * 760;
-          w.strength *= Math.pow(0.14, dt);
-          if (w.r > w.maxR || w.strength < 0.08) {
-            state.waves.splice(i, 1);
-          }
-        }
-
-        for (let i = 0; i < state.pts.length; i++) {
-          const p = state.pts[i];
-          const isTop = p.by < state.seamY;
-          const shearShift = isTop ? -totalShear * 1.15 : totalShear * 1.15;
-          const targetX = p.bx + shearShift;
-          const targetY = p.by;
-
-          let fx = (targetX - p.x) * stiffness;
-          let fy = (targetY - p.y) * stiffness;
-
-          if (!reducedMotion) {
-            if (state.pointerActive) {
-              const dx = p.x - state.px;
-              const dy = p.y - state.py;
-              const d = Math.hypot(dx, dy);
-              if (d < radius && d > 0.1) {
-                const f = Math.pow(1 - d / radius, 1.8);
-                fx += state.pvx * f * 0.25 - (dx / d) * f * 0.45;
-                fy += state.pvy * f * 0.25 - (dy / d) * f * 0.45;
-              }
-            }
-
-            for (let wi = 0; wi < state.waves.length; wi++) {
-              const w = state.waves[wi];
-              const dx = p.x - w.x;
-              const dy = p.y - w.y;
-              const d = Math.hypot(dx, dy);
-              const band = Math.abs(d - w.r);
-              if (band < 56 && d > 0.1) {
-                const push = Math.cos((band / 56) * Math.PI * 0.5) * w.strength;
-                fx += (dx / d) * push * 0.72;
-                fy += (dy / d) * push * 0.72;
-              }
-            }
-          }
-
-          p.vx = (p.vx + fx * dtScale) * Math.pow(damping, dtScale);
-          p.vy = (p.vy + fy * dtScale) * Math.pow(damping, dtScale);
-          p.x += p.vx * dtScale;
-          p.y += p.vy * dtScale;
-          p.disp = Math.hypot(p.x - targetX, p.y - targetY);
-        }
-
-        ctx.clearRect(0, 0, state.width, state.height);
-        ctx.strokeStyle = "rgba(242, 240, 235, 0.044)";
-        ctx.lineWidth = 0.85;
-
-        ctx.beginPath();
-        for (let r = 0; r < state.rows; r++) {
-          const base = r * state.cols;
-          const p0 = state.pts[base];
-          ctx.moveTo(p0.x, p0.y);
-          for (let c = 1; c < state.cols; c++) {
-            const pc = state.pts[base + c];
-            ctx.lineTo(pc.x, pc.y);
-          }
-        }
-        ctx.stroke();
-
-        ctx.beginPath();
-        for (let c = 0; c < state.cols; c++) {
-          let prevTop = null;
-          for (let r = 0; r < state.rows; r++) {
-            const p = state.pts[r * state.cols + c];
-            const isTop = p.by < state.seamY;
-            if (prevTop === null || isTop !== prevTop) {
-              ctx.moveTo(p.x, p.y);
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-            prevTop = isTop;
-          }
-        }
-        ctx.stroke();
-
-        for (let i = 0; i < state.pts.length; i++) {
-          const p = state.pts[i];
-          if (p.disp > 2.2) {
-            const alpha = Math.min(0.85, (p.disp - 2.2) / 14);
-            ctx.fillStyle = `rgba(226, 59, 34, ${alpha.toFixed(3)})`;
-            const s = 2.1;
-            ctx.fillRect(p.x - s * 0.5, p.y - s * 0.5, s, s);
-          }
-        }
-      }
-
-      // -------------------------
-      // Word Motion Helpers
-      // -------------------------
-      function maskUp(node, p, travel = 110) {
-        const e = easeOutExpo(p);
-        node.style.opacity = Math.min(1, e * 1.6).toFixed(3);
-        node.style.transform = `translate3d(0, ${((1 - e) * travel).toFixed(2)}%, 0)`;
-      }
-
-      function resetAll(now = performance.now()) {
-        state.startTime = now;
-        state.elapsed = 0;
-        state.shearFired = false;
-        state.slamFired = false;
-        state.shearOffset = 0;
-        state.shearVel = 0;
-        state.targetShear = 0;
-        state.shakeAmp = 0;
-        state.waves = [];
-        composition.style.opacity = "1";
-      }
-
-      // -------------------------
-      // Master Deterministic Choreography + Auto-Loop Reset
-      // -------------------------
-      function updateTimeline(t, dt) {
-        // Phase 1: False calm ("Masalah besar nya bukan error / di satu baris kode,")
-        maskUp(el.masalah, seg(t, 0.14, 0.54));
-        maskUp(el.besar,   seg(t, 0.21, 0.61));
-        maskUp(el.nya,     seg(t, 0.28, 0.68));
-        maskUp(el.bukan,   seg(t, 0.36, 0.74));
-        maskUp(el.error,   seg(t, 0.48, 0.80), 96);
-
-        strikeBar.style.transform = `translateY(-50%) scaleX(${easeOutExpo(seg(t, 0.84, 1.12)).toFixed(4)})`;
-
-        maskUp(el.di,    seg(t, 0.98, 1.32));
-        maskUp(el.satu,  seg(t, 1.05, 1.39));
-        maskUp(el.baris, seg(t, 1.12, 1.46));
-        maskUp(el.kode,  seg(t, 1.19, 1.54));
-
-        codeLineRule.style.transform = `scaleX(${easeOutQuart(seg(t, 1.24, 1.78)).toFixed(4)})`;
-
-        // Phase 2: Two valid forces collide ("tapi saat dua function yang sama-sama benar")
-        maskUp(el.tapi, seg(t, 1.88, 2.24));
-        maskUp(el.saat, seg(t, 1.96, 2.32));
-
-        const clashDist = state.width < 640 ? 28 : 54;
-        const pDua = easeOutExpo(seg(t, 2.16, 2.66));
-        el.dua.style.opacity = Math.min(1, pDua * 1.9).toFixed(3);
-        el.dua.style.transform = `translate3d(${(-(1 - pDua) * clashDist).toFixed(2)}px, 0, 0)`;
-
-        const pFunc = easeOutExpo(seg(t, 2.20, 2.70));
-        el.func.style.opacity = Math.min(1, pFunc * 1.9).toFixed(3);
-        el.func.style.transform = `translate3d(${((1 - pFunc) * clashDist).toFixed(2)}px, 0, 0)`;
-
-        const pGap = easeOutExpo(seg(t, 2.54, 2.86));
-        pairGap.style.transform = `scaleY(${pGap.toFixed(4)})`;
-
-        maskUp(el.yang,     seg(t, 2.58, 2.94));
-        maskUp(el.samaSama, seg(t, 2.66, 3.04));
-        maskUp(el.benar,    seg(t, 2.75, 3.14));
-
-        const pDatum = easeInOutCubic(seg(t, 2.60, 3.24));
-        datumLeft.style.transform = `scaleX(${pDatum.toFixed(4)})`;
-        datumRight.style.transform = `scaleX(${pDatum.toFixed(4)})`;
-
-        // Phase 3: Tectonic Shear ("menolak untuk bekerja sama...")
-        maskUp(el.menolak, seg(t, 3.30, 3.68));
-        maskUp(el.untuk,   seg(t, 3.40, 3.78));
-        maskUp(el.bekerja, seg(t, 3.50, 3.88));
-        maskUp(el.sama,    seg(t, 3.60, 3.96));
-
-        const baseShear = state.width < 640 ? 6 : 14;
-        let exitEase = 0;
-
-        if (!reducedMotion && t >= EXIT_START) {
-          exitEase = easeInOutCubic(seg(t, EXIT_START, EXIT_END));
-          state.targetShear = baseShear * (1 - exitEase);
-        } else if (t >= 3.32) {
-          if (!state.shearFired) {
-            state.shearFired = true;
-            state.targetShear = baseShear;
-            state.shearVel = baseShear * 14;
-            addShockwave(state.width * 0.5, state.seamY, Math.max(state.width, state.height) * 0.55, 11);
-          } else {
-            state.targetShear = baseShear;
-          }
-        } else {
-          state.targetShear = 0;
-        }
-
-        const pFault = easeOutExpo(seg(t, 3.32, 3.92));
-        datumFault.style.opacity = (pFault > 0.01 ? 0.92 : 0).toFixed(2);
-        datumFault.style.transform = `scaleX(${pFault.toFixed(4)})`;
-
-        const showDot = (node, start) => {
-          const dp = easeOutExpo(seg(t, start, start + 0.16));
-          node.style.opacity = dp.toFixed(3);
-          node.style.transform = `translate3d(0, ${((1 - dp) * 18).toFixed(2)}%, 0)`;
-        };
-        showDot(el.dot1, 4.02);
-        showDot(el.dot2, 4.24);
-        showDot(el.dot3, 4.46);
-
-        // Phase 4: Hydraulic Punchline Slam ("bhappp.")
-        if (t >= 5.08) {
-          if (!state.slamFired) {
-            state.slamFired = true;
-            state.shakeAmp = state.width < 640 ? 7 : 12;
-            state.shearVel += baseShear * 9;
-            const pr = el.punch.getBoundingClientRect();
-            addShockwave(
-              pr.left + pr.width * 0.35,
-              pr.top + pr.height * 0.5,
-              Math.hypot(state.width, state.height) * 0.72,
-              22
-            );
-          }
-          const pp = easeOutExpo(seg(t, 5.08, SLAM_END));
-          const scale = 1.18 - pp * 0.18;
-          const slideY = (1 - pp) * 18;
-          el.punch.style.opacity = Math.min(1, pp * 2.4).toFixed(3);
-          el.punch.style.transform = `translate3d(0, ${slideY.toFixed(2)}%, 0) scale(${scale.toFixed(4)})`;
-        } else {
-          el.punch.style.opacity = "0";
-          el.punch.style.transform = "translate3d(0, 26%, 0) scale(1.18)";
-        }
-
-        // Phase 5: Smooth dissolve out before next loop
-        if (!reducedMotion && t >= EXIT_START) {
-          composition.style.opacity = (1 - exitEase).toFixed(3);
-        } else {
-          composition.style.opacity = "1";
-        }
-
-        // Tension shear spring integration
-        const dtClamped = Math.min(0.032, dt);
-        const k = 210;
-        const c = 18;
-        const accel = (state.targetShear - state.shearOffset) * k - state.shearVel * c;
-        state.shearVel += accel * dtClamped;
-        state.shearOffset += state.shearVel * dtClamped;
-
-        // Subtle opposing cursor parallax (relaxes to center during exit)
-        const parallaxMix = reducedMotion ? 0 : (1 - exitEase);
-        const targetParallax = (!reducedMotion && state.pointerActive)
-          ? ((state.px / Math.max(1, state.width)) - 0.5) * (state.width < 640 ? 8 : 22) * parallaxMix
-          : 0;
-        state.parallaxX += (targetParallax - state.parallaxX) * Math.min(1, dt * 6);
-
-        const totalShear = state.shearOffset + state.parallaxX;
-
-        let tremor = 0;
-        if (!reducedMotion && t >= 4.46 && t < 5.08) {
-          tremor = Math.sin(t * 72) * 0.9 * seg(t, 4.46, 5.06);
-        }
-
-        plateTop.style.transform = `translate3d(${(-totalShear - tremor).toFixed(2)}px, 0, 0)`;
-        plateBottom.style.transform = `translate3d(${(totalShear + tremor).toFixed(2)}px, 0, 0)`;
-
-        if (state.shakeAmp > 0.12 && !reducedMotion) {
-          state.shakeX = (Math.random() - 0.5) * 2 * state.shakeAmp;
-          state.shakeY = (Math.random() - 0.5) * 1.6 * state.shakeAmp;
-          state.shakeAmp *= Math.pow(0.008, dt);
-        } else {
-          state.shakeX = 0;
-          state.shakeY = 0;
-          state.shakeAmp = 0;
-        }
-
-        composition.style.transform = `translate3d(${state.shakeX.toFixed(2)}px, ${state.shakeY.toFixed(2)}px, 0)`;
-
-        updateAndDrawGrid(dt, totalShear);
-      }
-
-      function tick(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastTime) / 1000));
-        state.lastTime = now;
-
-        const vDecay = Math.pow(0.015, dt);
-        state.pvx *= vDecay;
-        state.pvy *= vDecay;
-
-        if (!reducedMotion) {
-          state.elapsed = (now - state.startTime) / 1000;
-          if (state.elapsed >= LOOP_TOTAL) {
-            resetAll(now);
-          }
-        } else {
-          state.elapsed = 6.0;
-        }
-
-        updateTimeline(state.elapsed, dt);
-        requestAnimationFrame(tick);
-      }
-
-      // -------------------------
-      // Pure Chrome-Free Interactions
-      // -------------------------
-      window.addEventListener("pointermove", (e) => {
-        if (!state.pointerSeen) {
-          state.pointerSeen = true;
-          state.prevPx = e.clientX;
-          state.prevPy = e.clientY;
-        }
-        const dx = Math.max(-90, Math.min(90, e.clientX - state.prevPx));
-        const dy = Math.max(-90, Math.min(90, e.clientY - state.prevPy));
-        state.pvx = state.pvx * 0.4 + dx * 0.6;
-        state.pvy = state.pvy * 0.4 + dy * 0.6;
-        state.prevPx = e.clientX;
-        state.prevPy = e.clientY;
-        state.px = e.clientX;
-        state.py = e.clientY;
-        state.pointerActive = true;
-      }, { passive: true });
-
-      window.addEventListener("pointerleave", () => {
-        state.pointerActive = false;
-      });
-
-      window.addEventListener("pointerdown", (e) => {
-        state.px = e.clientX;
-        state.py = e.clientY;
-        state.pointerActive = true;
-        addShockwave(e.clientX, e.clientY, Math.max(state.width, state.height) * 0.48, 12);
-        if (state.shearFired && state.elapsed < EXIT_START && !reducedMotion) {
-          state.shearVel += (e.clientX < state.width * 0.5 ? -1 : 1) * 90;
-        }
-      }, { passive: true });
-
-      window.addEventListener("dblclick", () => resetAll());
-
-      window.addEventListener("keydown", (e) => {
-        if (e.code === "Space" || e.key.toLowerCase() === "r") {
-          e.preventDefault();
-          resetAll();
-        }
-      });
-
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !reducedMotion) {
-          state.lastTime = performance.now();
-          if ((performance.now() - state.startTime) / 1000 >= LOOP_TOTAL) {
-            resetAll();
-          }
-        }
-      });
-
-      let resizeTimer = null;
-      window.addEventListener("resize", () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(buildGrid, 60);
-      }, { passive: true });
-
-      // Boot
-      buildGrid();
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(measureSeam);
-      }
-      requestAnimationFrame(tick);
-    })();
-  </script>
+  <main id="app-screen" class="app-screen hidden">
+    <header class="topbar">
+      <div class="brand-mini"><div class="brand-mark small"><span></span><span></span></div><div><strong>family<span>wallet</span></strong><small id="welcome-name">Family overview</small></div></div>
+      <div class="top-actions"><div class="sync-indicator" id="sync-indicator"><span class="sync-dot"></span><span id="sync-label">Synced</span></div><button class="avatar-button" id="profile-button" type="button" aria-label="Pengaturan akun">FW</button></div>
+    </header>
+    <div class="app-scroll" id="app-scroll">
+      <section id="page-home" class="page active">
+        <div class="page-heading"><div><div class="eyebrow" id="today-label">FAMILY OVERVIEW</div><h1>Good things<br><span>start at home.</span></h1></div><div class="family-chip"><span class="avatar-dot pink">S</span><span class="avatar-dot mint">I</span><span>2 members</span></div></div>
+        <section class="balance-card">
+          <div class="balance-card-top"><div><div class="card-label">TOTAL FAMILY BALANCE</div><div class="balance-amount" id="total-balance">Rp 0</div></div><button class="icon-button subtle" id="toggle-balance" type="button" aria-label="Sembunyikan saldo"><svg><use href="#i-eye"/></svg></button></div>
+          <div class="balance-divider"></div>
+          <div class="balance-foot"><div><span class="tiny-label">THIS MONTH</span><strong id="net-month">Rp 0</strong></div><div class="balance-period"><span class="tiny-label">ALL WALLETS</span><strong>10 active accounts</strong></div></div>
+          <div class="card-orbit orbit-a"></div><div class="card-orbit orbit-b"></div>
+        </section>
+        <div class="cashflow-grid">
+          <div class="cashflow-item income"><span class="cashflow-icon"><svg><use href="#i-arrow-down"/></svg></span><div><span class="tiny-label">INCOME · MONTH</span><strong id="monthly-income">Rp 0</strong></div></div>
+          <div class="cashflow-item expense"><span class="cashflow-icon"><svg><use href="#i-arrow-up"/></svg></span><div><span class="tiny-label">EXPENSE · MONTH</span><strong id="monthly-expense">Rp 0</strong></div></div>
+        </div>
+        <section class="quick-actions">
+          <button class="quick-action" data-action="income" type="button"><span class="quick-icon mint-bg"><svg><use href="#i-plus"/></svg></span><span>Income</span></button>
+          <button class="quick-action" data-action="expense" type="button"><span class="quick-icon pink-bg"><svg><use href="#i-arrow-up"/></svg></span><span>Expense</span></button>
+          <button class="quick-action" data-action="transfer" type="button"><span class="quick-icon gold-bg"><svg><use href="#i-swap"/></svg></span><span>Transfer</span></button>
+          <button class="quick-action" data-action="expense" data-receipt="true" type="button"><span class="quick-icon slate-bg"><svg><use href="#i-receipt"/></svg></span><span>Foto nota</span></button>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><div class="eyebrow">YOUR ACCOUNTS</div><h2>My wallets</h2></div><button class="text-button" data-page="wallets" type="button">See all <svg><use href="#i-chevron"/></svg></button></div>
+          <div class="wallet-strip" id="wallet-preview"></div>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><div class="eyebrow">KEEP A BALANCE</div><h2>Monthly cashflow</h2></div><span class="month-pill" id="month-pill">This month</span></div>
+          <div class="cashflow-card" id="cashflow-chart"></div>
+        </section>
+        <section class="section-block last-section">
+          <div class="section-heading"><div><div class="eyebrow">LATEST MOVEMENT</div><h2>Recent activity</h2></div><button class="text-button" data-page="activity" type="button">View all <svg><use href="#i-chevron"/></svg></button></div>
+          <div id="recent-list" class="activity-list"></div>
+        </section>
+      </section>
+
+      <section id="page-wallets" class="page">
+        <div class="page-heading compact-heading"><div><div class="eyebrow">MONEY IN ITS PLACE</div><h1>All <span>wallets.</span></h1><p class="muted">Saldo setiap rekening dan dompet.</p></div></div>
+        <div id="wallets-list" class="wallets-list"></div>
+        <div class="info-note"><svg><use href="#i-lock"/></svg><span>Saldo awal dapat diisi di sheet <b>Wallets</b>, kolom <b>opening_balance</b>, sebelum mulai mencatat transaksi.</span></div>
+      </section>
+
+      <section id="page-activity" class="page">
+        <div class="page-heading compact-heading"><div><div class="eyebrow">EVERY RUPIAH HAS A STORY</div><h1>Transaction <span>history.</span></h1><p class="muted">Riwayat transaksi keluarga terbaru.</p></div></div>
+        <div class="filter-row"><button class="filter-pill selected" data-filter="all" type="button">All</button><button class="filter-pill" data-filter="income" type="button">Income</button><button class="filter-pill" data-filter="expense" type="button">Expense</button><button class="filter-pill" data-filter="transfer" type="button">Transfer</button></div>
+        <div id="activity-list" class="activity-list full-list"></div>
+      </section>
+
+      <section id="page-stats" class="page">
+        <div class="page-heading compact-heading"><div><div class="eyebrow">SEE THE BIGGER PICTURE</div><h1>Money <span>insights.</span></h1><p class="muted">Ringkasan bulan berjalan.</p></div></div>
+        <div class="stats-summary"><div><span class="tiny-label">NET CASHFLOW</span><strong id="stats-net">Rp 0</strong></div><div class="net-caption" id="stats-month">This month</div></div>
+        <section class="section-block stats-block"><div class="section-heading"><div><div class="eyebrow">OUTGOING MONEY</div><h2>Spending by category</h2></div></div><div id="category-breakdown" class="category-breakdown"></div></section>
+        <section class="section-block"><div class="section-heading"><div><div class="eyebrow">FAMILY SPLIT</div><h2>Balance by member</h2></div></div><div id="member-breakdown" class="member-breakdown"></div></section>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="page-heading compact-heading"><div><div class="eyebrow">YOUR PRIVATE SPACE</div><h1>Account <span>settings.</span></h1><p class="muted">Keamanan dan preferensi akun.</p></div></div>
+        <div class="settings-card"><div class="settings-profile"><div class="profile-avatar" id="settings-avatar">FW</div><div><strong id="settings-name">Family member</strong><small>Family Wallet member</small></div></div><button id="open-change-pin" class="settings-row" type="button"><span><svg><use href="#i-lock"/></svg> Change PIN</span><svg class="row-arrow"><use href="#i-chevron"/></svg></button><button id="logout-button" class="settings-row logout-row" type="button"><span><svg><use href="#i-close"/></svg> Log out</span><svg class="row-arrow"><use href="#i-chevron"/></svg></button></div>
+        <div class="info-note"><svg><use href="#i-cloud"/></svg><span>Transaksi yang dibuat saat offline disimpan sementara di perangkat dan dikirim saat koneksi kembali tersedia. Login pertama kali membutuhkan internet.</span></div>
+        <div class="settings-foot">FAMILY WALLET · VERSION 1.0.0</div>
+      </section>
+    </div>
+    <button id="floating-add" class="floating-add" type="button" aria-label="Tambah transaksi"><svg><use href="#i-plus"/></svg></button>
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button class="nav-item selected" data-page="home" type="button"><svg><use href="#i-home"/></svg><span>Home</span></button>
+      <button class="nav-item" data-page="wallets" type="button"><svg><use href="#i-wallet"/></svg><span>Wallets</span></button>
+      <button class="nav-item" data-page="activity" type="button"><svg><use href="#i-list"/></svg><span>Activity</span></button>
+      <button class="nav-item" data-page="stats" type="button"><svg><use href="#i-chart"/></svg><span>Insights</span></button>
+      <button class="nav-item" data-page="settings" type="button"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+  </main>
+
+  <div id="transaction-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="transaction-title">
+      <div class="sheet-handle"></div><div class="modal-head"><div><div class="eyebrow">NEW MOVEMENT</div><h2 id="transaction-title">Add transaction</h2></div><button class="icon-button" data-close-modal type="button" aria-label="Tutup"><svg><use href="#i-close"/></svg></button></div>
+      <form id="transaction-form">
+        <div class="type-switch"><button type="button" data-type="income">Income</button><button class="active" type="button" data-type="expense">Expense</button><button type="button" data-type="transfer">Transfer</button></div>
+        <label class="field-label" for="amount-input">Amount</label><div class="amount-field"><span>Rp</span><input id="amount-input" name="amount" type="number" inputmode="numeric" min="1" step="1" placeholder="0" required></div>
+        <div class="form-grid"><label class="form-field"><span>Date</span><input id="date-input" name="transaction_date" type="date" required></label><label class="form-field"><span>Wallet</span><select id="wallet-input" name="wallet_id" required></select></label></div>
+        <div id="destination-wrap" class="form-field hidden"><span>Transfer to</span><select id="destination-input" name="to_wallet_id"></select></div>
+        <div id="category-wrap" class="form-field"><span>Category</span><select id="category-input" name="category_id" required></select></div>
+        <label class="form-field"><span>Note <small>Optional</small></span><input id="description-input" name="description" type="text" maxlength="250" placeholder="Contoh: gaji bulan Desember"></label>
+        <label class="form-field"><span>Merchant / source <small>Optional</small></span><input id="merchant-input" name="merchant" type="text" maxlength="120" placeholder="Nama toko atau pemberi dana"></label>
+        <div class="receipt-picker"><input id="receipt-input" type="file" accept="image/*" capture="environment"><label for="receipt-input"><span class="receipt-icon"><svg><use href="#i-camera"/></svg></span><span><b id="receipt-label">Attach receipt</b><small>Foto nota · JPG, PNG, WEBP</small></span><svg class="receipt-arrow"><use href="#i-chevron"/></svg></label></div>
+        <div id="receipt-preview" class="receipt-preview hidden"></div>
+        <div class="location-hint"><span class="location-dot"></span> Lokasi dicatat otomatis saat disimpan, jika izin lokasi tersedia.</div>
+        <button id="save-transaction" class="primary-button save-button" type="submit">Save transaction <span>↗</span></button>
+      </form>
+    </section>
+  </div>
+
+  <div id="pin-modal" class="modal hidden" aria-hidden="true"><div class="modal-backdrop" data-close-pin></div><section class="modal-sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title"><div class="sheet-handle"></div><div class="modal-head"><div><div class="eyebrow">ACCOUNT SECURITY</div><h2 id="pin-modal-title">Change PIN</h2></div><button class="icon-button" data-close-pin type="button"><svg><use href="#i-close"/></svg></button></div><form id="pin-form"><label class="form-field"><span>Current PIN</span><input name="old_pin" inputmode="numeric" type="password" minlength="6" maxlength="6" required></label><label class="form-field"><span>New PIN</span><input name="new_pin" inputmode="numeric" type="password" minlength="6" maxlength="6" required></label><button class="primary-button save-button" type="submit">Update PIN</button></form></section></div>
+
+  <div id="receipt-modal" class="modal hidden" aria-hidden="true"><div class="modal-backdrop" data-close-receipt></div><section class="modal-sheet receipt-sheet" role="dialog" aria-modal="true"><div class="sheet-handle"></div><div class="modal-head"><div><div class="eyebrow">PURCHASE PROOF</div><h2>Receipt</h2></div><button class="icon-button" data-close-receipt type="button"><svg><use href="#i-close"/></svg></button></div><img id="receipt-full-image" alt="Bukti nota transaksi"></section></div>
+
+  <script src="/app.js" defer></script>
 </body>
 </html>
