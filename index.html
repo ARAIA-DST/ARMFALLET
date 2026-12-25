@@ -33,6 +33,7 @@
     <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0m-11 4a5 5 0 0 1 8 0M12 20h.01"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8Z"/><path d="M12 12v7m-3-3 3 3 3-3"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
   </svg>
 
@@ -90,6 +91,10 @@
           <div class="wallet-strip" id="wallet-preview"></div>
         </section>
         <section class="section-block">
+          <div class="section-heading"><div><div class="eyebrow">SAVE WITH PURPOSE</div><h2>Family savings</h2></div><button class="text-button" data-page="savings" type="button">View all <svg><use href="#i-chevron"/></svg></button></div>
+          <div id="dashboard-savings-preview" class="dashboard-savings-preview"></div>
+        </section>
+        <section class="section-block">
           <div class="section-heading"><div><div class="eyebrow">KEEP A BALANCE</div><h2>Monthly cashflow</h2></div><span class="month-pill" id="month-pill">This month</span></div>
           <div class="cashflow-card" id="cashflow-chart"></div>
         </section>
@@ -103,6 +108,15 @@
         <div class="page-heading compact-heading"><div><div class="eyebrow">MONEY IN ITS PLACE</div><h1>All <span>wallets.</span></h1><p class="muted">Saldo setiap rekening dan dompet.</p></div></div>
         <div id="wallets-list" class="wallets-list"></div>
         <div class="info-note"><svg><use href="#i-lock"/></svg><span>Saldo awal dapat diisi di sheet <b>Wallets</b>, kolom <b>opening_balance</b>, sebelum mulai mencatat transaksi.</span></div>
+      </section>
+
+      <section id="page-savings" class="page">
+        <div class="page-heading compact-heading"><div><div class="eyebrow">GIVE EVERY RUPIAH A PURPOSE</div><h1>My <span>savings.</span></h1><p class="muted">Tujuan tabungan pribadi dan keluarga, dari rekening mana pun.</p></div><button id="create-savings-goal" class="small-action" type="button">＋ New goal</button></div>
+        <div class="savings-total-card"><div><span class="tiny-label">TOTAL DIALOKASIKAN</span><strong id="savings-total">Rp 0</strong></div><div><span class="tiny-label">ACTIVE GOALS</span><strong id="savings-count">0</strong></div></div>
+        <div id="savings-goals-list" class="savings-goals-list"></div>
+        <div class="section-heading savings-history-heading"><div><div class="eyebrow">MONEY MOVEMENT</div><h2>Recent savings activity</h2></div></div>
+        <div id="savings-history" class="activity-list full-list"></div>
+        <div class="info-note"><svg><use href="#i-lock"/></svg><span>Alokasi tabungan adalah penandaan tujuan, bukan mutasi rekening. Untuk penarikan yang benar-benar dibelanjakan, catat juga transaksi Expense pada dompet terkait.</span></div>
       </section>
 
       <section id="page-activity" class="page">
@@ -129,6 +143,7 @@
     <nav class="bottom-nav" aria-label="Navigasi utama">
       <button class="nav-item selected" data-page="home" type="button"><svg><use href="#i-home"/></svg><span>Home</span></button>
       <button class="nav-item" data-page="wallets" type="button"><svg><use href="#i-wallet"/></svg><span>Wallets</span></button>
+      <button class="nav-item" data-page="savings" type="button"><svg><use href="#i-target"/></svg><span>Savings</span></button>
       <button class="nav-item" data-page="activity" type="button"><svg><use href="#i-list"/></svg><span>Activity</span></button>
       <button class="nav-item" data-page="stats" type="button"><svg><use href="#i-chart"/></svg><span>Insights</span></button>
       <button class="nav-item" data-page="settings" type="button"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
@@ -154,6 +169,11 @@
       </form>
     </section>
   </div>
+
+  <div id="savings-modal" class="modal hidden" aria-hidden="true"><div class="modal-backdrop" data-close-savings></div><section class="modal-sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="savings-modal-title"><div class="sheet-handle"></div><div class="modal-head"><div><div class="eyebrow">SAVINGS SETUP</div><h2 id="savings-modal-title">Create savings goal</h2></div><button class="icon-button" data-close-savings type="button" aria-label="Tutup"><svg><use href="#i-close"/></svg></button></div>
+    <form id="savings-goal-form"><label class="form-field"><span>Nama tujuan</span><input name="goal_name" maxlength="80" placeholder="Contoh: Dana Darurat" required></label><div class="form-grid"><label class="form-field"><span>Kepemilikan</span><select name="owner_scope"><option value="personal">Pribadi saya</option><option value="family">Bersama keluarga</option></select></label><label class="form-field"><span>Model penyimpanan</span><select name="storage_mode"><option value="virtual">Virtual (alokasi)</option><option value="physical">Rekening khusus</option></select></label></div><label class="form-field" id="savings-owner-wrap"><span>Pemilik</span><select name="owner_user_id" id="savings-owner-input"></select></label><label class="form-field"><span>Dompet sumber (opsional)</span><select name="wallet_id" id="savings-wallet-input"><option value="">Belum ditentukan</option></select></label><div class="form-grid"><label class="form-field"><span>Target nominal</span><input name="target_amount" type="number" min="0" step="1" placeholder="0"></label><label class="form-field"><span>Setoran bulanan</span><input name="monthly_target" type="number" min="0" step="1" placeholder="0"></label></div><label class="form-field"><span>Tanggal target (opsional)</span><input name="target_date" type="date"></label><button class="primary-button save-button" type="submit">Create savings goal</button></form>
+    <form id="savings-movement-form" class="hidden"><input type="hidden" name="goal_id"><div class="savings-selected-goal" id="savings-selected-goal"></div><div class="type-switch"><button type="button" data-savings-movement="allocate" class="active">Tambah alokasi</button><button type="button" data-savings-movement="withdraw">Lepas alokasi</button></div><input type="hidden" name="movement_type" value="allocate"><label class="form-field"><span>Nominal</span><input name="amount" type="number" min="1" step="1" required placeholder="0"></label><label class="form-field"><span>Sumber / lokasi dana</span><select name="wallet_id" id="savings-movement-wallet" required><option value="">Pilih dompet sumber</option></select></label><label class="form-field"><span>Catatan (opsional)</span><input name="note" maxlength="200" placeholder="Catatan alokasi"></label><button class="primary-button save-button" type="submit">Save allocation</button></form>
+  </section></div>
 
   <div id="pin-modal" class="modal hidden" aria-hidden="true"><div class="modal-backdrop" data-close-pin></div><section class="modal-sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title"><div class="sheet-handle"></div><div class="modal-head"><div><div class="eyebrow">ACCOUNT SECURITY</div><h2 id="pin-modal-title">Change PIN</h2></div><button class="icon-button" data-close-pin type="button"><svg><use href="#i-close"/></svg></button></div><form id="pin-form"><label class="form-field"><span>Current PIN</span><input name="old_pin" inputmode="numeric" type="password" minlength="6" maxlength="6" required></label><label class="form-field"><span>New PIN</span><input name="new_pin" inputmode="numeric" type="password" minlength="6" maxlength="6" required></label><button class="primary-button save-button" type="submit">Update PIN</button></form></section></div>
 

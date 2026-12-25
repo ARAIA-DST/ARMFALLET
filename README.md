@@ -295,3 +295,20 @@ Urutan peningkatan yang disarankan setelah versi ini dipakai dan diuji:
 6. Pengelolaan perangkat/sesi dan PIN recovery yang aman.
 
 **Penting:** versi ini merupakan fondasi MVP yang dapat di-deploy, bukan sistem perbankan/open banking. Lakukan uji transaksi nominal kecil dan periksa saldo di spreadsheet sebelum mencatat data keuangan keluarga dalam skala penuh.
+
+## Family Wallet Savings — upgrade existing database (non-destructive)
+
+This version adds one sheet named `Savings`. It does not delete or recreate `Users`, `Wallets`, `Transactions`, `Categories`, or `AuditLogs` and does not reset existing balances, PIN hashes, transaction history, or Drive receipt files.
+
+1. Back up the existing Google Spreadsheet (File → Make a copy) before upgrading.
+2. Replace the Apps Script `Code.gs` with the updated `gas/Code.gs` in this package and save.
+3. In Apps Script, run `initializeFamilyWallet()` once using the existing Script Properties and authorize if prompted. The initializer uses `ensureSheet_`; the new `Savings` tab is added while existing tabs and rows are preserved. It does not need new setup PINs if the existing Users sheet is already populated.
+4. Redeploy the Apps Script Web App as a new version (Deploy → Manage deployments → Edit → New version). Keep the same deployment URL and `PROXY_SECRET`.
+5. Upload the updated PWA files to the existing GitHub repository and redeploy Vercel. Keep the existing Vercel environment variables.
+6. Reload the PWA. The new Savings tab appears in the navigation.
+
+### Savings data model
+
+`Savings` is a single ledger sheet. `record_type=GOAL` stores goal configuration; `record_type=MOVEMENT` stores additions or releases against a goal. `storage_mode=virtual` means a logical allocation against a selected source wallet; `storage_mode=physical` requires a dedicated wallet and fixes movements to that wallet. `owner_scope=personal` is tied to the logged-in owner; `owner_scope=family` is visible to both family members.
+
+Allocations do not move money at the bank and do not change the actual wallet balance. The dashboard reports total assets from wallets and separately reports allocated savings to avoid double-counting. Releasing an allocation is a bookkeeping action; record an Expense or Transfer separately if money actually leaves or moves between accounts. Savings goal and allocation changes require an internet connection in this version; existing income, expense and transfer offline queue remains unchanged.

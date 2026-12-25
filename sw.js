@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-wallet-shell-v1';
+const CACHE_NAME = 'family-wallet-shell-v1.1.0';
 const SHELL = [
   '/',
   '/index.html',

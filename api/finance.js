@@ -1,5 +1,5 @@
 /** Vercel Node.js serverless proxy. Secrets stay on the server, never in PWA code. */
-const ALLOWED_ACTIONS = new Set(['login', 'getState', 'createTransaction', 'changePin', 'getReceipt']);
+const ALLOWED_ACTIONS = new Set(['login', 'getState', 'createTransaction', 'createSavingsGoal', 'createSavingsMovement', 'changePin', 'getReceipt']);
 const MAX_BODY_BYTES = 3_900_000;
 
 function send(res, status, payload) {

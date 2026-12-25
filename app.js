@@ -19,7 +19,8 @@ const appState = {
   db: null,
   toastTimer: null,
   memoryQueue: new Map(),
-  memoryCache: new Map()
+  memoryCache: new Map(),
+  savingsMovementType: 'allocate'
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -210,7 +211,7 @@ async function refreshState(showError = false) {
 }
 
 function currentData() {
-  return appState.data || { user: appState.user, users: [], wallets: [], categories: [], transactions: [], summary: { total_balance: 0, monthly_income: 0, monthly_expense: 0, net_month: 0, spending_by_category: {} } };
+  return appState.data || { user: appState.user, users: [], wallets: [], categories: [], savings_goals: [], savings_movements: [], savings_summary: { total_allocated: 0, goal_count: 0 }, transactions: [], summary: { total_balance: 0, monthly_income: 0, monthly_expense: 0, net_month: 0, spending_by_category: {} } };
 }
 
 async function composedData() {
@@ -257,6 +258,7 @@ async function renderAll() {
   const data = await composedData();
   renderDashboard(data);
   renderWallets(data);
+  renderSavings(data);
   renderActivity(data);
   renderStats(data);
   setOnlineState();
@@ -275,6 +277,8 @@ function renderDashboard(data) {
   id('toggle-balance').setAttribute('aria-label', appState.balanceVisible ? 'Sembunyikan saldo' : 'Tampilkan saldo');
   const mine = data.wallets.filter((wallet) => wallet.owner_user_id === (appState.user && appState.user.user_id));
   id('wallet-preview').innerHTML = mine.slice(0, 6).map((wallet) => walletCard(wallet, data.users, false)).join('') || '<div class="empty-state">Dompet belum tersedia.</div>';
+  const goals = (data.savings_goals || []).slice(0, 3);
+  id('dashboard-savings-preview').innerHTML = goals.length ? goals.map((g) => `<div class="dashboard-savings-row"><div><strong>${escapeHtml(g.goal_name)}</strong><small>${Number(g.progress || 0).toFixed(0)}% · ${money(g.allocated)} / ${money(g.target_amount)}</small></div><span>${icon('target')}</span></div>`).join('') : '<div class="empty-state">Buat tujuan tabungan pertama kalian.</div>';
   const recent = data.transactions.slice(0, 5);
   id('recent-list').innerHTML = recent.length ? recent.map((tx, index) => activityRow(tx, data, index)).join('') : '<div class="empty-state">Belum ada transaksi. Catat pemasukan atau pengeluaran pertamamu.</div>';
   renderCashflowChart(data);
@@ -287,6 +291,59 @@ function walletCard(wallet, users, large) {
 
 function renderWallets(data) {
   id('wallets-list').innerHTML = data.wallets.map((wallet) => walletCard(wallet, data.users, true)).join('');
+}
+
+function renderSavings(data) {
+  const goals = data.savings_goals || [];
+  const wallets = data.wallets || [];
+  id('savings-total').textContent = money((data.savings_summary || {}).total_allocated || 0);
+  id('savings-count').textContent = String(goals.length);
+  const ownerName = (goal) => goal.owner_scope === 'family' ? 'Family' : ((data.users || []).find((u) => u.user_id === goal.owner_user_id) || {}).display_name || 'Personal';
+  id('savings-goals-list').innerHTML = goals.length ? goals.map((goal) => {
+    const wallet = wallets.find((w) => w.wallet_id === goal.wallet_id);
+    const pct = Math.max(0, Math.min(100, Number(goal.progress) || 0));
+    return `<article class="savings-goal-card"><div class="savings-goal-top"><span class="savings-goal-mark">${icon('target')}</span><span class="savings-owner">${escapeHtml(ownerName(goal))} · ${goal.storage_mode === 'physical' ? 'Rekening khusus' : 'Virtual'}</span></div><h3>${escapeHtml(goal.goal_name)}</h3><div class="savings-goal-amount">${money(goal.allocated)}</div><div class="savings-goal-target">dari target ${money(goal.target_amount)}${wallet ? ` · ${escapeHtml(wallet.wallet_name)}` : ''}</div><div class="progress-track savings-progress"><div class="progress-fill" style="width:${pct}%"></div></div><div class="savings-progress-foot"><b>${pct.toFixed(0)}% tercapai</b><span>${goal.target_date ? `Target ${dateShort(goal.target_date)}` : 'Tanpa tanggal target'}</span></div><div class="savings-card-actions"><button type="button" data-savings-add="${escapeAttr(goal.goal_id)}">＋ Tambah</button><button type="button" data-savings-withdraw="${escapeAttr(goal.goal_id)}">Lepas alokasi</button></div></article>`;
+  }).join('') : '<div class="empty-state">Belum ada tujuan tabungan. Buat tujuan pertama, misalnya Dana Darurat.</div>';
+  const movements = data.savings_movements || [];
+  id('savings-history').innerHTML = movements.length ? movements.slice(0,30).map((m) => { const g = goals.find((x) => x.goal_id === m.goal_id); const w = wallets.find((x) => x.wallet_id === m.wallet_id); const add = m.movement_type !== 'withdraw'; return `<div class="activity-row"><div class="activity-icon ${add ? 'income' : 'expense'}">${icon(add ? 'arrow-down' : 'arrow-up')}</div><div class="activity-main"><div class="activity-title">${escapeHtml(g ? g.goal_name : 'Savings goal')}</div><div class="activity-sub">${escapeHtml(add ? 'Tambah alokasi' : 'Lepas alokasi')} · ${escapeHtml(w ? w.wallet_name : 'Dompet belum ditentukan')}</div></div><div class="activity-side"><div class="activity-amount ${add ? 'income' : 'expense'}">${add ? '+' : '−'}${money(m.amount)}</div><div class="activity-date">${dateShort(m.created_at)}</div></div></div>`; }).join('') : '<div class="empty-state">Aktivitas alokasi tabungan akan muncul di sini.</div>';
+}
+
+function openSavingsGoalModal() {
+  if (!navigator.onLine) return toast('Buat tujuan tabungan membutuhkan koneksi internet.', true);
+  const form = id('savings-goal-form'); form.reset();
+  id('savings-goal-form').classList.remove('hidden'); id('savings-movement-form').classList.add('hidden');
+  id('savings-modal-title').textContent = 'Create savings goal';
+  id('savings-owner-input').innerHTML = `<option value="${escapeAttr(appState.user.user_id)}">${escapeHtml(appState.user.display_name)} (Saya)</option>`;
+  id('savings-wallet-input').innerHTML = '<option value="">Belum ditentukan</option>' + currentData().wallets.map((w) => `<option value="${escapeAttr(w.wallet_id)}">${escapeHtml(w.wallet_name)}</option>`).join('');
+  id('savings-modal').classList.remove('hidden'); id('savings-modal').setAttribute('aria-hidden','false');
+}
+
+function openSavingsMovement(goalId, movementType) {
+  if (!navigator.onLine) return toast('Perubahan alokasi membutuhkan koneksi internet.', true);
+  const goal = (currentData().savings_goals || []).find((g) => g.goal_id === goalId); if (!goal) return;
+  const form = id('savings-movement-form'); form.reset(); form.elements.goal_id.value = goalId;
+  form.elements.movement_type.value = movementType; appState.savingsMovementType = movementType;
+  id('savings-selected-goal').textContent = `${goal.goal_name} · Saldo alokasi ${money(goal.allocated)}`;
+  id('savings-goal-form').classList.add('hidden'); form.classList.remove('hidden');
+  id('savings-modal-title').textContent = movementType === 'withdraw' ? 'Lepas alokasi' : 'Tambah alokasi';
+  id('savings-movement-wallet').innerHTML = '<option value="">Pilih dompet sumber</option>' + currentData().wallets.map((w) => `<option value="${escapeAttr(w.wallet_id)}" ${goal.storage_mode === 'physical' && w.wallet_id === goal.wallet_id ? 'selected' : ''}>${escapeHtml(w.wallet_name)}</option>`).join('');
+  $$('#savings-movement-form [data-savings-movement]').forEach((b) => b.classList.toggle('active', b.dataset.savingsMovement === movementType));
+  id('savings-modal').classList.remove('hidden'); id('savings-modal').setAttribute('aria-hidden','false');
+}
+
+async function submitSavingsGoal(event) {
+  event.preventDefault(); if (!navigator.onLine) return toast('Koneksi internet diperlukan.', true);
+  const f = new FormData(event.currentTarget); const payload = Object.fromEntries(f.entries());
+  if (payload.owner_scope === 'family') payload.owner_user_id = '';
+  try { await api('createSavingsGoal', payload); closeModal('savings-modal'); await refreshState(false); toast('Tujuan tabungan berhasil dibuat.'); }
+  catch (e) { toast(e.message || 'Gagal membuat tujuan.', true); }
+}
+
+async function submitSavingsMovement(event) {
+  event.preventDefault(); if (!navigator.onLine) return toast('Koneksi internet diperlukan.', true);
+  const f = new FormData(event.currentTarget); const payload = Object.fromEntries(f.entries());
+  try { await api('createSavingsMovement', payload); closeModal('savings-modal'); await refreshState(false); toast('Alokasi tabungan berhasil diperbarui.'); }
+  catch (e) { toast(e.message || 'Gagal menyimpan alokasi.', true); }
 }
 
 function activityRow(tx, data, index = 0) {
@@ -591,6 +648,13 @@ function bindEvents() {
   id('floating-add').addEventListener('click', () => openTransaction('expense'));
   id('toggle-balance').addEventListener('click', () => { appState.balanceVisible = !appState.balanceVisible; renderAll(); });
   id('transaction-form').addEventListener('submit', handleTransactionSubmit);
+  id('create-savings-goal').addEventListener('click', openSavingsGoalModal);
+  id('savings-goal-form').addEventListener('submit', submitSavingsGoal);
+  id('savings-movement-form').addEventListener('submit', submitSavingsMovement);
+  id('savings-goals-list').addEventListener('click', (event) => { const add = event.target.closest('[data-savings-add]'); const take = event.target.closest('[data-savings-withdraw]'); if (add) openSavingsMovement(add.dataset.savingsAdd, 'allocate'); if (take) openSavingsMovement(take.dataset.savingsWithdraw, 'withdraw'); });
+  id('savings-goal-form').elements.owner_scope.addEventListener('change', (event) => { id('savings-owner-wrap').classList.toggle('hidden', event.target.value === 'family'); });
+  $$('[data-savings-movement]').forEach((button) => button.addEventListener('click', () => { appState.savingsMovementType = button.dataset.savingsMovement; id('savings-movement-form').elements.movement_type.value = appState.savingsMovementType; $$('#savings-movement-form [data-savings-movement]').forEach((b) => b.classList.toggle('active', b === button)); id('savings-modal-title').textContent = appState.savingsMovementType === 'withdraw' ? 'Lepas alokasi' : 'Tambah alokasi'; }));
+  $$('[data-close-savings]').forEach((button) => button.addEventListener('click', () => closeModal('savings-modal')));
   id('receipt-input').addEventListener('change', handleReceiptSelect);
   $$('.type-switch button').forEach((button) => button.addEventListener('click', () => setTransactionType(button.dataset.type)));
   id('wallet-input').addEventListener('change', refreshDestinationOptions);
