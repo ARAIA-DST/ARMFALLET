@@ -1,17 +1,17 @@
 # Family Wallet — PWA + Google Apps Script
 
-Family Wallet adalah PWA keuangan keluarga untuk dua pengguna. Versi 1.0 ini memakai:
+Family Wallet adalah PWA keuangan keluarga untuk dua pengguna. Versi 1.2.0 memakai:
 
 - **Frontend:** HTML, CSS, JavaScript tanpa framework.
 - **Hosting + API proxy:** Vercel (region Singapore / `sin1`).
 - **Backend:** Google Apps Script Web App.
-- **Database:** satu Google Spreadsheet dengan tepat lima sheet: `Users`, `Wallets`, `Transactions`, `Categories`, `AuditLogs`.
+- **Database:** satu Google Spreadsheet dengan enam sheet: `Users`, `Wallets`, `Transactions`, `Categories`, `AuditLogs`, `Savings`.
 - **Bukti nota:** Google Drive, folder privat.
 - **Offline:** shell aplikasi di-cache Service Worker; transaksi disimpan dalam IndexedDB dan dikirim saat koneksi kembali.
 
 Tidak memerlukan Firebase, Google Cloud project tambahan, atau library frontend eksternal.
 
-## Fitur versi ini
+## Fitur versi 1.2.0
 
 1. Login dengan PIN 6 digit tanpa username. PIN setiap anggota harus berbeda.
 2. Dashboard gabungan untuk dua anggota keluarga.
@@ -20,11 +20,15 @@ Tidak memerlukan Firebase, Google Cloud project tambahan, atau library frontend 
 5. Transfer disimpan sebagai satu transaksi internal: saldo dompet asal berkurang dan saldo tujuan bertambah. Transfer tidak menambah income atau expense keluarga.
 6. Foto nota dari kamera/galeri dikompres di perangkat dan disimpan ke folder Drive privat.
 7. Geolocation diminta saat menyimpan transaksi. Koordinat disimpan di `Transactions` dan `AuditLogs`, tidak ditampilkan di antarmuka.
-8. Transaksi offline masuk antrean lokal, ditampilkan sebagai `PENDING`, lalu disinkronkan dengan IDempotensi saat online.
+8. Transaksi offline masuk antrean lokal, ditampilkan sebagai `PENDING`, lalu disinkronkan dengan idempotensi saat online.
 9. Riwayat, saldo setiap dompet, cashflow bulanan, pengeluaran per kategori, dan saldo per anggota.
 10. Ubah PIN dan logout.
+11. Savings Goals dengan alokasi virtual dan rekening khusus.
+12. Dashboard memiliki filter keluarga/anggota, total aset, total alokasi tabungan, dan dana tersedia.
+13. Privacy mode menyamarkan nominal di seluruh layar.
+14. Validasi backend dan offline queue mencegah expense/transfer memakai saldo yang sudah dialokasikan ke tabungan.
 
-## Batas versi 1.0 yang perlu diketahui
+## Batas fungsi yang perlu diketahui
 
 - **Belum ada koneksi mutasi bank otomatis.** BCA, BNI, Mandiri, SeaBank, Flip, DANA, dan GoPay dicatat sebagai dompet manual. Integrasi rekening pribadi memerlukan API/mitra resmi dan persetujuan masing-masing penyedia. Versi ini belum membaca aplikasi bank.
 - **Foto nota sudah dapat diambil dan disimpan, tetapi OCR otomatis belum diaktifkan.** Nominal, toko, dan item nota tetap diinput atau dikoreksi manual. OCR dapat ditambahkan sebagai fase berikutnya.
@@ -85,7 +89,7 @@ Jangan beri spasi di awal/akhir. Property `PIN_PEPPER` akan dibuat otomatis saat
 Jika sebelumnya muncul error `You can't remove all the sheets in a document`, gunakan `gas/Code.gs` versi terbaru dari paket ini. Versi terbaru mempertahankan sheet bawaan yang kosong dengan mengganti namanya menjadi `Users`, bukan menghapusnya. Setelah mengganti kode di Apps Script, jalankan kembali `initializeFamilyWallet()`. Karena error lama terjadi sebelum proses seed dan penghapusan PIN setup, properti `SETUP_PIN_1` dan `SETUP_PIN_2` biasanya masih tersedia.
 5. Periksa Google Drive. Harus ada spreadsheet `Family Wallet Database` dan folder `Family Wallet Receipts`.
 
-Inisialisasi membuat lima sheet:
+Inisialisasi versi Savings membuat enam sheet:
 
 | Sheet | Isi |
 |---|---|
@@ -94,6 +98,7 @@ Inisialisasi membuat lima sheet:
 | `Transactions` | Income, expense, transfer, nota, dan lokasi |
 | `Categories` | Kategori pemasukan dan pengeluaran |
 | `AuditLogs` | Login, perubahan PIN, pembuatan transaksi, perangkat, dan lokasi |
+| `Savings` | Tujuan tabungan dan mutasi alokasi per dompet |
 
 ### Isi saldo awal
 
@@ -296,19 +301,25 @@ Urutan peningkatan yang disarankan setelah versi ini dipakai dan diuji:
 
 **Penting:** versi ini merupakan fondasi MVP yang dapat di-deploy, bukan sistem perbankan/open banking. Lakukan uji transaksi nominal kecil dan periksa saldo di spreadsheet sebelum mencatat data keuangan keluarga dalam skala penuh.
 
-## Family Wallet Savings — upgrade existing database (non-destructive)
+## Family Wallet v1.2.0 — upgrade existing database (non-destructive)
 
-This version adds one sheet named `Savings`. It does not delete or recreate `Users`, `Wallets`, `Transactions`, `Categories`, or `AuditLogs` and does not reset existing balances, PIN hashes, transaction history, or Drive receipt files.
+Versi 1.2.0 tidak menambah atau menghapus sheet maupun kolom. Sheet `Savings` dari v1.1.0 tetap dipakai. Jangan menjalankan `initializeFamilyWallet()` untuk upgrade v1.2.0, karena database sudah terbentuk dan tidak memerlukan inisialisasi ulang.
 
-1. Back up the existing Google Spreadsheet (File → Make a copy) before upgrading.
-2. Replace the Apps Script `Code.gs` with the updated `gas/Code.gs` in this package and save.
-3. In Apps Script, run `initializeFamilyWallet()` once using the existing Script Properties and authorize if prompted. The initializer uses `ensureSheet_`; the new `Savings` tab is added while existing tabs and rows are preserved. It does not need new setup PINs if the existing Users sheet is already populated.
-4. Redeploy the Apps Script Web App as a new version (Deploy → Manage deployments → Edit → New version). Keep the same deployment URL and `PROXY_SECRET`.
-5. Upload the updated PWA files to the existing GitHub repository and redeploy Vercel. Keep the existing Vercel environment variables.
-6. Reload the PWA. The new Savings tab appears in the navigation.
+1. Buat backup spreadsheet terlebih dahulu (File → Make a copy).
+2. Ganti isi file Apps Script `Code.gs` dengan `gas/Code.gs` dari paket v1.2.0, lalu Save.
+3. Deploy Apps Script sebagai versi baru (Deploy → Manage deployments → Edit → New version). Pertahankan URL deployment, Script Properties, spreadsheet ID, dan folder Drive.
+4. Upload seluruh isi folder project v1.2.0 ke repository GitHub yang sama, menggantikan source lama.
+5. Redeploy Vercel. Pertahankan environment variables yang sudah ada.
+6. Tutup aplikasi PWA sepenuhnya lalu buka kembali agar service worker v1.2.0 mengambil aset terbaru.
 
-### Savings data model
+### Perubahan perhitungan dan perlindungan saldo
 
-`Savings` is a single ledger sheet. `record_type=GOAL` stores goal configuration; `record_type=MOVEMENT` stores additions or releases against a goal. `storage_mode=virtual` means a logical allocation against a selected source wallet; `storage_mode=physical` requires a dedicated wallet and fixes movements to that wallet. `owner_scope=personal` is tied to the logged-in owner; `owner_scope=family` is visible to both family members.
+- Total Aset adalah jumlah saldo aktual seluruh dompet.
+- Total Savings adalah bagian dari Total Aset yang telah diberi alokasi; tidak dijumlahkan lagi sebagai aset tambahan.
+- Available Funds = saldo aktual dompet dikurangi total alokasi aktif pada dompet tersebut.
+- Expense dan Transfer dari suatu dompet ditolak jika nominalnya melebihi Available Funds. Validasi ada di browser untuk umpan balik cepat dan di Apps Script sebagai pemeriksaan server.
+- Setoran ke tujuan bersama harus berasal dari dompet anggota yang sedang login. Anggota lain dapat menyetor dari akunnya sendiri.
+- Grafik cashflow bulanan dihitung backend dari seluruh transaksi bulan berjalan, tidak hanya 100 transaksi yang ditampilkan pada riwayat.
+- Privacy Mode menyamarkan nominal seluruh layar dan menyembunyikan bentuk grafik cashflow.
 
-Allocations do not move money at the bank and do not change the actual wallet balance. The dashboard reports total assets from wallets and separately reports allocated savings to avoid double-counting. Releasing an allocation is a bookkeeping action; record an Expense or Transfer separately if money actually leaves or moves between accounts. Savings goal and allocation changes require an internet connection in this version; existing income, expense and transfer offline queue remains unchanged.
+Alokasi Savings tetap merupakan pencatatan peruntukan dana, bukan pemindahan uang di bank. Untuk memindahkan uang secara nyata ke rekening khusus, catat Transfer antar-dompet terlebih dahulu. Melepas alokasi juga bukan pengeluaran; catat Expense terpisah bila uang benar-benar dibelanjakan.

@@ -8,7 +8,7 @@ This is an additive upgrade. It adds only the `Savings` sheet and new API action
 2. Replace Apps Script `Code.gs` with `gas/Code.gs` from this package.
 3. Run `initializeFamilyWallet()` once. It calls `ensureSheet_` for the new `Savings` sheet and reuses/creates only missing sheets. Existing sheets and rows are retained. Do not run any reset/clear function.
 4. Check that the spreadsheet now has a `Savings` tab with the header row.
-5. Deploy Apps Script as a **New version**, retaining the same Web App URL and Script Properties (`SPREADSHEET_ID`, `RECEIPTS_FOLDER_ID`, `PROXY_SECRET`). Existing setup PIN properties are not required once Users already exists; the initializer now checks this before validating setup PINs.
+5. Deploy Apps Script as a **New version**, retaining the same Web App URL and Script Properties (`SPREADSHEET_ID`, `RECEIPTS_FOLDER_ID`, `PROXY_SECRET`). Existing setup PIN properties are not required once Users already exists.
 6. Push the full updated project to the existing GitHub repository, then redeploy the existing Vercel project. Keep the same Vercel environment variables.
 7. Reload the PWA. The service worker cache was bumped to `v1.1.0` to refresh the UI files.
 
